@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -51,6 +54,8 @@ import com.example.ui.theme.TextSecondary
 
 @Composable
 fun AutostartScreen(
+    deviceName: String,
+    baseUrl: String,
     secondsRemaining: Int,
     onOpenSettings: () -> Unit,
     onOpenQrPairing: () -> Unit,
@@ -97,7 +102,17 @@ fun AutostartScreen(
                 )
 
                 Text(
-                    text = "Автоматический запуск режима Слейв через",
+                    text = "Слейв: $deviceName • $baseUrl",
+                    fontFamily = JetBrainsMonoFamily,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = CyanPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = "Автоматический запуск воспроизведения через",
                     style = MaterialTheme.typography.bodyLarge,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -139,19 +154,20 @@ fun AutostartScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = onOpenSettings,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp)
                             .testTag("autostart_settings_button")
                     ) {
-                        Icon(Icons.Rounded.Settings, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Настройки")
+                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Настройки", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
@@ -160,40 +176,43 @@ fun AutostartScreen(
                             containerColor = CyanPrimary,
                             contentColor = ObsidianBg
                         ),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp)
                             .testTag("autostart_launch_button")
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Запустить")
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Запустить", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = onOpenQrPairing,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("autostart_qr_button")
                     ) {
-                        Text("QR Слейва", maxLines = 1)
+                        Text("QR Слейва", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = onSwitchToMaster,
                         border = BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.6f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("autostart_master_button")
                     ) {
-                        Text("Режим Мастер", color = CyanPrimary, maxLines = 1)
+                        Text("Режим Мастер", color = CyanPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

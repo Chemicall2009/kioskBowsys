@@ -160,14 +160,11 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             val cacheItems = repo.loadCacheIndex()
             val alert = repo.loadAlert()
             val pairedSlaves = repo.loadPairedSlaves()
-            val initialMode = when {
-                settings.deviceRole == DeviceRole.MASTER -> AppMode.CONTROL_PANEL
-                settings.deviceRole == DeviceRole.SLAVE -> AppMode.SLAVE_QR
-                settings.autoStart -> AppMode.AUTOSTART
-                else -> AppMode.CONTROL_PANEL
-            }
+            val savedActiveSlideId = repo.loadActiveSlideId()
+            val connectedMasters = repo.loadConnectedMasters()
 
-            val initialIndex = slides.indexOfFirst { it.enabled }.takeIf { it >= 0 } ?: 0
+            val initialMode = resolveInitialAppMode(settings)
+            val initialIndex = resolveInitialSlideIndex(slides, savedActiveSlideId)
 
             _uiState.update {
                 it.copy(
@@ -180,6 +177,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     cacheItems = cacheItems,
                     alert = alert,
                     pairedSlaves = pairedSlaves,
+                    connectedMasters = connectedMasters,
                     isOnline = checkIsOnline(),
                     localServerPort = localServer.boundPort,
                     baseUrl = localServer.getBaseUrl(),
@@ -425,6 +423,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             val nextIdx = findNextEnabledIndex(state.slides, state.activeIndex, forward = true)
             state.copy(activeIndex = nextIdx, transientSlide = null)
         }
+        persistCurrentActiveSlideAsync()
         syncAudio()
         if (_uiState.value.appMode == AppMode.KIOSK) startPlaylistRotation()
         localServer.broadcastState()
@@ -436,6 +435,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             val prevIdx = findNextEnabledIndex(state.slides, state.activeIndex, forward = false)
             state.copy(activeIndex = prevIdx, transientSlide = null)
         }
+        persistCurrentActiveSlideAsync()
         syncAudio()
         if (_uiState.value.appMode == AppMode.KIOSK) startPlaylistRotation()
         localServer.broadcastState()
@@ -473,9 +473,15 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                 state
             }
         }
+        persistCurrentActiveSlideAsync()
         syncAudio()
         if (_uiState.value.appMode == AppMode.KIOSK) startPlaylistRotation()
         localServer.broadcastState()
+    }
+
+    private fun persistCurrentActiveSlideAsync() {
+        val activeId = _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id ?: return
+        viewModelScope.launch { repo.saveActiveSlideId(activeId) }
     }
 
     fun launchQuickUrl(rawUrl: String, useProxy: Boolean, addToPlaylist: Boolean) {
@@ -554,6 +560,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             repo.saveSlides(_uiState.value.slides)
+            _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
             if (updated.cacheOffline && updated.type == SlideType.URL && updated.url.isNotBlank()) {
                 precacheSingleUrl(updated.url, updated.title)
             }
@@ -586,7 +593,10 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                 statusBannerMessage = if (newStateLabel.isNotEmpty()) "Источник $newStateLabel" else null
             )
         }
-        viewModelScope.launch { repo.saveSlides(_uiState.value.slides) }
+        viewModelScope.launch {
+            repo.saveSlides(_uiState.value.slides)
+            _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+        }
         syncAudio()
         localServer.broadcastState()
     }
@@ -605,7 +615,10 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             }
             state.copy(slides = updated, activeIndex = resolvedIdx)
         }
-        viewModelScope.launch { repo.saveSlides(_uiState.value.slides) }
+        viewModelScope.launch {
+            repo.saveSlides(_uiState.value.slides)
+            _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+        }
         syncAudio()
         localServer.broadcastState()
     }
@@ -613,10 +626,10 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (KioskSettings) -> KioskSettings) {
         val oldReset = _uiState.value.settings.memoryResetMinutes
         _uiState.update { it.copy(settings = transform(it.settings)) }
-        val newSettings = _uiState.value.settings
-        viewModelScope.launch { repo.saveSettings(newSettings) }
+        val newReset = _uiState.value.settings.memoryResetMinutes
+        viewModelScope.launch { repo.saveSettings(_uiState.value.settings) }
         syncAudio()
-        if (oldReset != newSettings.memoryResetMinutes) {
+        if (oldReset != newReset) {
             startMemoryResetWatcher()
         }
         localServer.broadcastState()
@@ -1287,21 +1300,33 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun handleRemoteCommand(cmd: JSONObject): JSONObject {
-        when (cmd.optString("action")) {
-            "next" -> nextSlide()
-            "prev" -> prevSlide()
+        when (val action = cmd.optString("action")) {
+            "next" -> {
+                nextSlide()
+                _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+            }
+            "prev" -> {
+                prevSlide()
+                _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+            }
             "reload" -> reloadActiveSlide()
-            "playSlide" -> playSlideById(cmd.optString("id"), switchToKiosk = true)
+            "playSlide" -> {
+                playSlideById(cmd.optString("id"), switchToKiosk = true)
+                _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+            }
             "launchUrl" -> launchQuickUrl(
                 rawUrl = cmd.optString("url"),
                 useProxy = cmd.optBoolean("useProxy", true),
                 addToPlaylist = false
             )
-            "addUrlSlide" -> launchQuickUrl(
-                rawUrl = cmd.optString("url"),
-                useProxy = cmd.optBoolean("useProxy", true),
-                addToPlaylist = true
-            )
+            "addUrlSlide" -> {
+                launchQuickUrl(
+                    rawUrl = cmd.optString("url"),
+                    useProxy = cmd.optBoolean("useProxy", true),
+                    addToPlaylist = true
+                )
+                repo.saveSlides(_uiState.value.slides)
+            }
             "toggleFullscreen" -> {
                 enterKioskMode()
                 requestFullscreenReapply()
@@ -1317,6 +1342,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             "applyBenchmarkLevel" -> {
                 val lvl = cmd.optInt("level", 3).coerceIn(1, 6)
                 applyBenchmarkProfileToEngine(lvl)
+                repo.saveSettings(_uiState.value.settings)
             }
             "registerMaster" -> {
                 val masterName = cmd.optString("masterName").ifBlank { "Мастер-устройство" }
@@ -1324,6 +1350,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     val updated = (listOf(masterName) + state.connectedMasters).distinct().take(8)
                     state.copy(connectedMasters = updated)
                 }
+                repo.saveConnectedMasters(_uiState.value.connectedMasters)
             }
             "addSlide" -> {
                 val sObj = cmd.optJSONObject("slide")
@@ -1331,6 +1358,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     val parsed = KioskRepository.parseSlide(sObj)
                     val withId = if (parsed.id.isBlank()) parsed.copy(id = UUID.randomUUID().toString()) else parsed
                     addSlide(withId)
+                    repo.saveSlides(_uiState.value.slides)
                 }
             }
             "updateSlide" -> {
@@ -1339,6 +1367,8 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     val parsed = KioskRepository.parseSlide(sObj)
                     if (parsed.id.isNotBlank()) {
                         updateSlide(parsed)
+                        repo.saveSlides(_uiState.value.slides)
+                        _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
                     }
                 }
             }
@@ -1360,17 +1390,30 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                             statusBannerMessage = "Плейлист синхронизирован Мастером (${newSlides.size})"
                         )
                     }
-                    viewModelScope.launch { repo.saveSlides(newSlides) }
+                    repo.saveSlides(newSlides)
+                    newSlides.getOrNull(firstEnabled)?.id?.let { repo.saveActiveSlideId(it) }
                     syncAudio()
                     localServer.broadcastState()
                 }
             }
-            "togglePin" -> updateSettings { it.copy(pinEnabled = !it.pinEnabled) }
-            "setVolume" -> setVolume(cmd.optDouble("volume", 0.7).toFloat())
-            "toggleMute" -> toggleMute()
+            "togglePin" -> {
+                updateSettings { it.copy(pinEnabled = !it.pinEnabled) }
+                repo.saveSettings(_uiState.value.settings)
+            }
+            "setVolume" -> {
+                setVolume(cmd.optDouble("volume", 0.7).toFloat())
+                repo.saveSettings(_uiState.value.settings)
+            }
+            "toggleMute" -> {
+                toggleMute()
+                repo.saveSettings(_uiState.value.settings)
+            }
             "setSoundscape" -> {
                 val s = SoundscapeType.entries.firstOrNull { it.name == cmd.optString("soundscape") }
-                if (s != null) setActiveSlideSoundscape(s)
+                if (s != null) {
+                    setActiveSlideSoundscape(s)
+                    repo.saveSlides(_uiState.value.slides)
+                }
             }
             "triggerAlert" -> {
                 val sev = AlertSeverity.entries.firstOrNull { it.name == cmd.optString("severity") }
@@ -1380,25 +1423,38 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     severity = sev,
                     marquee = cmd.optBoolean("marquee", true)
                 )
+                repo.saveAlert(_uiState.value.alert)
             }
-            "clearAlert" -> clearEmergencyAlert()
-            "toggleSlideEnabled" -> toggleSlideEnabled(cmd.optString("id"))
-            "deleteSlide" -> deleteSlide(cmd.optString("id"))
+            "clearAlert" -> {
+                clearEmergencyAlert()
+                repo.saveAlert(_uiState.value.alert)
+            }
+            "toggleSlideEnabled" -> {
+                toggleSlideEnabled(cmd.optString("id"))
+                repo.saveSlides(_uiState.value.slides)
+                _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+            }
+            "deleteSlide" -> {
+                deleteSlide(cmd.optString("id"))
+                repo.saveSlides(_uiState.value.slides)
+                _uiState.value.slides.getOrNull(_uiState.value.activeIndex)?.id?.let { repo.saveActiveSlideId(it) }
+            }
             "precacheAll" -> precacheAllPlaylist()
-            "clearCache" -> clearAllOfflineCache()
+            "clearCache" -> {
+                clearAllOfflineCache()
+                repo.saveCacheIndex(emptyList())
+            }
             "updateSettings" -> {
                 val sObj = cmd.optJSONObject("settings")
                 if (sObj != null) {
-                    val parsed = KioskRepository.parseSettings(sObj)
                     updateSettings { current ->
-                        parsed.copy(
-                            deviceId = current.deviceId.ifBlank { parsed.deviceId },
-                            pairToken = current.pairToken.ifBlank { parsed.pairToken },
-                            deviceRole = if (sObj.has("deviceRole")) parsed.deviceRole else current.deviceRole
-                        )
+                        KioskRepository.mergeSettings(current, sObj)
                     }
+                    repo.saveSettings(_uiState.value.settings)
+                    localServer.broadcastState()
                 }
             }
+            else -> Unit
         }
         return buildServerStateJson()
     }
@@ -1419,5 +1475,20 @@ body{margin:0;height:100vh;display:flex;align-items:center;justify-content:cente
         lanDiscovery.release()
         localServer.stop()
         soundEngine.release()
+    }
+
+    companion object {
+        fun resolveInitialAppMode(settings: KioskSettings): AppMode = when {
+            settings.deviceRole == DeviceRole.MASTER -> AppMode.CONTROL_PANEL
+            settings.autoStart -> AppMode.AUTOSTART
+            else -> AppMode.SLAVE_QR
+        }
+
+        fun resolveInitialSlideIndex(slides: List<KioskSlide>, savedSlideId: String?): Int {
+            val savedIndex = savedSlideId?.let { savedId ->
+                slides.indexOfFirst { it.id == savedId && it.enabled }.takeIf { it >= 0 }
+            }
+            return savedIndex ?: slides.indexOfFirst { it.enabled }.takeIf { it >= 0 } ?: 0
+        }
     }
 }

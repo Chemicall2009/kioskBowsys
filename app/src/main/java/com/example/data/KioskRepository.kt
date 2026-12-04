@@ -22,6 +22,8 @@ import com.example.model.SoundscapeType
 import com.example.model.defaultSlides
 import com.example.model.defaultTvSlides
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -37,6 +39,16 @@ class KioskRepository(private val context: Context) {
     private val keyTvSeeded = booleanPreferencesKey("tv_urls_seeded_v1")
     private val keyTvSlashMigrated = booleanPreferencesKey("tv_urls_trailing_slash_v2")
     private val keyPairedSlaves = stringPreferencesKey("kiosk_paired_slaves_json")
+    private val keyActiveSlideId = stringPreferencesKey("kiosk_active_slide_id")
+    private val keyConnectedMasters = stringPreferencesKey("kiosk_connected_masters_json")
+
+    private val settingsMutex = Mutex()
+    private val slidesMutex = Mutex()
+    private val cacheMutex = Mutex()
+    private val alertMutex = Mutex()
+    private val slavesMutex = Mutex()
+    private val activeSlideMutex = Mutex()
+    private val mastersMutex = Mutex()
 
     suspend fun loadSettings(): KioskSettings {
         val prefs = context.kioskDataStore.data.first()
@@ -61,7 +73,9 @@ class KioskRepository(private val context: Context) {
 
     suspend fun saveSettings(settings: KioskSettings) {
         val json = serializeSettings(settings).toString()
-        context.kioskDataStore.edit { it[keySettings] = json }
+        settingsMutex.withLock {
+            context.kioskDataStore.edit { it[keySettings] = json }
+        }
     }
 
     suspend fun loadSlides(): List<KioskSlide> {
@@ -117,7 +131,10 @@ class KioskRepository(private val context: Context) {
     suspend fun saveSlides(slides: List<KioskSlide>) {
         val arr = JSONArray()
         slides.forEach { arr.put(serializeSlide(it)) }
-        context.kioskDataStore.edit { it[keySlides] = arr.toString() }
+        val raw = arr.toString()
+        slidesMutex.withLock {
+            context.kioskDataStore.edit { it[keySlides] = raw }
+        }
     }
 
     suspend fun loadCacheIndex(): List<CachedItem> {
@@ -155,7 +172,10 @@ class KioskRepository(private val context: Context) {
                 }
             )
         }
-        context.kioskDataStore.edit { it[keyCacheIndex] = arr.toString() }
+        val raw = arr.toString()
+        cacheMutex.withLock {
+            context.kioskDataStore.edit { it[keyCacheIndex] = raw }
+        }
     }
 
     suspend fun loadAlert(): EmergencyAlert {
@@ -181,7 +201,9 @@ class KioskRepository(private val context: Context) {
             put("severity", alert.severity.name)
             put("marquee", alert.marquee)
         }.toString()
-        context.kioskDataStore.edit { it[keyAlert] = json }
+        alertMutex.withLock {
+            context.kioskDataStore.edit { it[keyAlert] = json }
+        }
     }
 
     suspend fun loadPairedSlaves(): List<PairedSlaveDevice> {
@@ -221,7 +243,44 @@ class KioskRepository(private val context: Context) {
                 }
             )
         }
-        context.kioskDataStore.edit { it[keyPairedSlaves] = arr.toString() }
+        val raw = arr.toString()
+        slavesMutex.withLock {
+            context.kioskDataStore.edit { it[keyPairedSlaves] = raw }
+        }
+    }
+
+    suspend fun loadActiveSlideId(): String? {
+        val prefs = context.kioskDataStore.data.first()
+        return prefs[keyActiveSlideId]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun saveActiveSlideId(slideId: String) {
+        activeSlideMutex.withLock {
+            context.kioskDataStore.edit { it[keyActiveSlideId] = slideId }
+        }
+    }
+
+    suspend fun loadConnectedMasters(): List<String> {
+        val prefs = context.kioskDataStore.data.first()
+        val raw = prefs[keyConnectedMasters] ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i).trim()
+                    if (v.isNotEmpty()) add(v)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun saveConnectedMasters(masters: List<String>) {
+        val arr = JSONArray()
+        masters.forEach { arr.put(it) }
+        val raw = arr.toString()
+        mastersMutex.withLock {
+            context.kioskDataStore.edit { it[keyConnectedMasters] = raw }
+        }
     }
 
     companion object {
@@ -269,6 +328,77 @@ class KioskRepository(private val context: Context) {
             deviceId = obj.optString("deviceId", ""),
             deviceName = obj.optString("deviceName", "Киоск-Экран").ifBlank { "Киоск-Экран" },
             pairToken = obj.optString("pairToken", "")
+        )
+
+        fun mergeSettings(current: KioskSettings, patch: JSONObject): KioskSettings = current.copy(
+            autoStart = if (patch.has("autoStart")) patch.optBoolean("autoStart", current.autoStart) else current.autoStart,
+            autoStartDelaySec = if (patch.has("autoStartDelaySec")) {
+                patch.optInt("autoStartDelaySec", current.autoStartDelaySec).coerceIn(1, 30)
+            } else {
+                current.autoStartDelaySec
+            },
+            gpuAcceleration = if (patch.has("gpuAcceleration")) {
+                patch.optBoolean("gpuAcceleration", current.gpuAcceleration)
+            } else {
+                current.gpuAcceleration
+            },
+            fpsLimit = if (patch.has("fpsLimit")) {
+                FpsLimitMode.entries.firstOrNull { it.name == patch.optString("fpsLimit") } ?: current.fpsLimit
+            } else {
+                current.fpsLimit
+            },
+            memoryResetMinutes = if (patch.has("memoryResetMinutes")) {
+                patch.optInt("memoryResetMinutes", current.memoryResetMinutes).coerceIn(5, 240)
+            } else {
+                current.memoryResetMinutes
+            },
+            orientation = if (patch.has("orientation")) {
+                OrientationMode.entries.firstOrNull { it.name == patch.optString("orientation") } ?: current.orientation
+            } else {
+                current.orientation
+            },
+            resolution = if (patch.has("resolution")) {
+                ResolutionMode.entries.firstOrNull { it.name == patch.optString("resolution") } ?: current.resolution
+            } else {
+                current.resolution
+            },
+            pinEnabled = if (patch.has("pinEnabled")) patch.optBoolean("pinEnabled", current.pinEnabled) else current.pinEnabled,
+            pinCode = if (patch.has("pinCode")) {
+                patch.optString("pinCode", current.pinCode).filter { it.isDigit() }.take(6).ifBlank { current.pinCode }
+            } else {
+                current.pinCode
+            },
+            masterVolume = if (patch.has("masterVolume")) {
+                patch.optDouble("masterVolume", current.masterVolume.toDouble()).toFloat().coerceIn(0f, 1f)
+            } else {
+                current.masterVolume
+            },
+            muted = if (patch.has("muted")) patch.optBoolean("muted", current.muted) else current.muted,
+            selectedBenchmarkLevel = if (patch.has("selectedBenchmarkLevel")) {
+                patch.optInt("selectedBenchmarkLevel", current.selectedBenchmarkLevel).coerceIn(1, 6)
+            } else {
+                current.selectedBenchmarkLevel
+            },
+            deviceRole = if (patch.has("deviceRole")) {
+                DeviceRole.entries.firstOrNull { it.name == patch.optString("deviceRole") } ?: current.deviceRole
+            } else {
+                current.deviceRole
+            },
+            deviceId = if (patch.has("deviceId")) {
+                patch.optString("deviceId").ifBlank { current.deviceId }
+            } else {
+                current.deviceId
+            },
+            deviceName = if (patch.has("deviceName")) {
+                patch.optString("deviceName").trim().ifBlank { current.deviceName }
+            } else {
+                current.deviceName
+            },
+            pairToken = if (patch.has("pairToken")) {
+                patch.optString("pairToken").ifBlank { current.pairToken }
+            } else {
+                current.pairToken
+            }
         )
 
         fun serializeSlide(slide: KioskSlide): JSONObject = JSONObject().apply {

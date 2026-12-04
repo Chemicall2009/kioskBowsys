@@ -581,6 +581,7 @@ private fun InspectorSettingsSection(
     var resolution by remember(device.id) { mutableStateOf(remoteSettings?.resolution ?: ResolutionMode.FILL) }
     var pinEnabled by remember(device.id) { mutableStateOf(remoteSettings?.pinEnabled ?: false) }
     var pinCode by remember(device.id) { mutableStateOf(remoteSettings?.pinCode ?: "0000") }
+    var saveSubmitted by remember(device.id) { mutableStateOf(false) }
 
     LaunchedEffect(status?.online) {
         if (!loadedFromRemote && status?.online == true) {
@@ -712,9 +713,38 @@ private fun InspectorSettingsSection(
         )
     }
 
+    if (status?.online == true) {
+        val persisted = status.settings
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (saveSubmitted) EmeraldOk.copy(alpha = 0.14f) else SlateSurfaceHigh,
+            border = BorderStroke(
+                1.dp,
+                if (saveSubmitted) EmeraldOk.copy(alpha = 0.6f) else SlateBorder
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = buildString {
+                    append(if (saveSubmitted) "Сохранено на слейве: " else "Текущее на слейве: ")
+                    append(if (persisted.autoStart) "автозапуск Вкл (${persisted.autoStartDelaySec}с)" else "автозапуск Выкл")
+                    append(" • ${persisted.fpsLimit.labelRu}")
+                    append(" • PIN ${if (persisted.pinEnabled) "Вкл" else "Выкл"}")
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (saveSubmitted) EmeraldOk else TextSecondary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            )
+        }
+    }
+
     Button(
         onClick = {
             val cleanName = deviceName.trim().ifBlank { device.name }
+            val validPin = pinCode.filter { it.isDigit() }.take(6).let {
+                if (it.length >= 4) it else "0000"
+            }
+            pinCode = validPin
             onRename(cleanName)
             val base = remoteSettings ?: KioskSettings()
             val payloadSettings = base.copy(
@@ -727,9 +757,10 @@ private fun InspectorSettingsSection(
                 orientation = orientation,
                 resolution = resolution,
                 pinEnabled = pinEnabled,
-                pinCode = pinCode.ifBlank { "0000" },
+                pinCode = validPin,
                 deviceRole = DeviceRole.SLAVE
             )
+            saveSubmitted = true
             onSendCommand(
                 "updateSettings",
                 JSONObject().put("settings", KioskRepository.serializeSettings(payloadSettings))

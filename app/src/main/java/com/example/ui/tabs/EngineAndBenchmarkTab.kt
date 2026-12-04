@@ -70,6 +70,7 @@ import com.example.ui.theme.SlateSurfaceHigh
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.viewmodel.KioskUiState
+import kotlin.math.roundToInt
 
 @Composable
 fun EngineAndBenchmarkTab(
@@ -121,7 +122,7 @@ fun EngineAndBenchmarkTab(
                 )
                 Slider(
                     value = settings.autoStartDelaySec.toFloat(),
-                    onValueChange = { v -> onUpdateSettings { it.copy(autoStartDelaySec = v.toInt().coerceIn(1, 15)) } },
+                    onValueChange = { v -> onUpdateSettings { it.copy(autoStartDelaySec = v.roundToInt().coerceIn(1, 15)) } },
                     valueRange = 1f..15f
                 )
 
@@ -175,7 +176,7 @@ fun EngineAndBenchmarkTab(
                 Slider(
                     value = settings.memoryResetMinutes.toFloat(),
                     onValueChange = { v ->
-                        onUpdateSettings { it.copy(memoryResetMinutes = v.toInt().coerceIn(5, 180)) }
+                        onUpdateSettings { it.copy(memoryResetMinutes = v.roundToInt().coerceIn(5, 180)) }
                     },
                     valueRange = 5f..180f
                 )

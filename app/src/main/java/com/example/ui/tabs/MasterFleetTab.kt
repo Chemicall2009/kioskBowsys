@@ -657,6 +657,18 @@ private fun SlaveDeviceCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val s = status.settings
+                Text(
+                    text = if (s.autoStart) {
+                        "Автозапуск: Вкл (${s.autoStartDelaySec}с) • Ур.${s.selectedBenchmarkLevel} • ${s.fpsLimit.labelRu}"
+                    } else {
+                        "Автозапуск: Выкл • Ур.${s.selectedBenchmarkLevel} • ${s.fpsLimit.labelRu}"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (s.autoStart) EmeraldOk else TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 val bench = status.benchmarkReport
                 if (bench.isRunning) {
                     Text(

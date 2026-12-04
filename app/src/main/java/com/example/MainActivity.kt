@@ -104,10 +104,12 @@ private fun KioskAppRoot(
     when (state.appMode) {
         AppMode.AUTOSTART -> {
             AutostartScreen(
+                deviceName = state.settings.deviceName,
+                baseUrl = state.baseUrl,
                 secondsRemaining = state.autoStartRemainingSec,
                 onOpenSettings = {
                     requestedPanelTab = null
-                    viewModel.openAfterMenuGate()
+                    viewModel.openControlPanelDirectly()
                 },
                 onOpenQrPairing = {
                     viewModel.openSlaveQrScreen()
