@@ -407,7 +407,11 @@ fun SlideEditorModal(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Серверный прокси", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "Серверный прокси",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                            )
                             Switch(checked = useProxy, onCheckedChange = { useProxy = it })
                         }
                         Row(
@@ -415,7 +419,11 @@ fun SlideEditorModal(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Кэшировать для офлайн", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "Кэшировать для офлайн",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                            )
                             Switch(checked = cacheOffline, onCheckedChange = { cacheOffline = it })
                         }
                     }

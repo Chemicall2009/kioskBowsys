@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.BenchmarkProfileSpec
@@ -216,42 +217,38 @@ fun EngineAndBenchmarkTab(
         // Security & PIN Settings
         item {
             SectionCard(title = "Безопасность и PIN-блокировка") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                OutlinedTextField(
+                    value = pinDraft,
+                    onValueChange = { input ->
+                        val digits = input.filter { it.isDigit() }.take(6)
+                        pinDraft = digits
+                        if (digits.length >= 4) {
+                            onUpdateSettings { it.copy(pinCode = digits) }
+                        }
+                    },
+                    label = { Text("PIN-код (4–6 цифр)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("engine_pin_input")
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = onLockKioskWithPin,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CyanPrimary,
+                        contentColor = ObsidianBg
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("engine_lock_kiosk_button")
                 ) {
-                    OutlinedTextField(
-                        value = pinDraft,
-                        onValueChange = { input ->
-                            val digits = input.filter { it.isDigit() }.take(6)
-                            pinDraft = digits
-                            if (digits.length >= 4) {
-                                onUpdateSettings { it.copy(pinCode = digits) }
-                            }
-                        },
-                        label = { Text("PIN-код (4–6 цифр)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("engine_pin_input")
-                    )
-
-                    Button(
-                        onClick = onLockKioskWithPin,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CyanPrimary,
-                            contentColor = ObsidianBg
-                        ),
-                        modifier = Modifier
-                            .height(52.dp)
-                            .testTag("engine_lock_kiosk_button")
-                    ) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Заблокировать")
-                    }
+                    Icon(Icons.Rounded.Lock, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Заблокировать киоск PIN-кодом", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -400,6 +397,7 @@ fun EngineAndBenchmarkTab(
                             containerColor = CyanPrimary,
                             contentColor = ObsidianBg
                         ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
@@ -407,7 +405,7 @@ fun EngineAndBenchmarkTab(
                     ) {
                         Icon(Icons.Rounded.AutoGraph, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Запустить авто-тест (1 → 6)")
+                        Text("Авто-тест (1 → 6)", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     if (state.benchmark.isRunning) {

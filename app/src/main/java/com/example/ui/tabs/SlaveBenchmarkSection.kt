@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.BenchmarkProfiles
 import com.example.model.PairedSlaveDevice
@@ -121,17 +123,18 @@ fun InspectorBenchmarkSection(
                     )
                 }
 
+                val displayFps = if (report.isRunning) report.liveFps else (status?.currentFps ?: 0)
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = SlateSurface,
-                    border = BorderStroke(1.dp, if (report.liveFps >= 45) EmeraldOk else AmberWarn)
+                    border = BorderStroke(1.dp, if (displayFps >= 45) EmeraldOk else AmberWarn)
                 ) {
                     Text(
-                        text = "${status?.currentFps ?: 0} FPS",
+                        text = "$displayFps FPS",
                         fontFamily = JetBrainsMonoFamily,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if ((status?.currentFps ?: 0) >= 45) EmeraldOk else AmberWarn,
+                        color = if (displayFps >= 45) EmeraldOk else AmberWarn,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
@@ -162,20 +165,22 @@ fun InspectorBenchmarkSection(
                         containerColor = CyanPrimary,
                         contentColor = ObsidianBg
                     ),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
                         .testTag("inspector_start_autotest_button")
                 ) {
-                    Icon(Icons.Rounded.AutoGraph, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Авто-тест (1 → 6)", maxLines = 1)
+                    Icon(Icons.Rounded.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Авто-тест 1→6", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 if (report.isRunning) {
                     OutlinedButton(
                         onClick = { onSendCommand("stopRemoteBenchmark", JSONObject()) },
                         border = BorderStroke(1.dp, CrimsonAlert),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("inspector_stop_benchmark_button")
@@ -192,13 +197,14 @@ fun InspectorBenchmarkSection(
                         },
                         enabled = isOnline,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("inspector_test_single_level_button")
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Ур.$inspectedLevel")
+                        Text("Ур.$inspectedLevel", maxLines = 1)
                     }
                 }
             }
@@ -249,19 +255,23 @@ fun InspectorBenchmarkSection(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "${prof.level}. ${prof.shortTitle}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = TextPrimary
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = "$fps FPS • $verdict",
                                     fontFamily = JetBrainsMonoFamily,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = statusColor
+                                    color = statusColor,
+                                    maxLines = 1
                                 )
                             }
                             LinearProgressIndicator(
@@ -325,14 +335,15 @@ fun InspectorBenchmarkSection(
                         containerColor = EmeraldOk,
                         contentColor = ObsidianBg
                     ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("inspector_apply_recommended_button")
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null)
+                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Применить Уровень $recLevel на слейв")
+                    Text("Применить Уровень $recLevel на слейв", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

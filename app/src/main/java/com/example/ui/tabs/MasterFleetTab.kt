@@ -160,27 +160,29 @@ fun MasterFleetTab(
                             containerColor = CyanPrimary,
                             contentColor = ObsidianBg
                         ),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("master_scan_qr_button")
                     ) {
-                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
+                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Сканировать QR", maxLines = 1)
+                        Text("Скан QR", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     OutlinedButton(
                         onClick = { showManualDialog = true },
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("master_add_manual_button")
                     ) {
-                        Icon(Icons.Rounded.AddLink, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.AddLink, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("По IP / URL", maxLines = 1)
+                        Text("По IP / URL", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -190,21 +192,29 @@ fun MasterFleetTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onSelectAllBroadcast(true) }) {
-                            Text("Выбрать все", color = CyanPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        TextButton(
+                            onClick = { onSelectAllBroadcast(true) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Выбрать все", color = CyanPrimary, maxLines = 1)
                         }
-                        TextButton(onClick = { onSelectAllBroadcast(false) }) {
-                            Text("Снять выбор", color = TextSecondary)
+                        TextButton(
+                            onClick = { onSelectAllBroadcast(false) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Снять", color = TextSecondary, maxLines = 1)
                         }
                     }
                     OutlinedButton(
                         onClick = onRefreshAll,
-                        border = BorderStroke(1.dp, SlateBorder)
+                        border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(40.dp)
                     ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Опрос")
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Опрос", maxLines = 1)
                     }
                 }
             }
@@ -228,7 +238,7 @@ fun MasterFleetTab(
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -242,7 +252,9 @@ fun MasterFleetTab(
                                         text = "${dev.baseUrl} • ${dev.currentFps} FPS",
                                         fontFamily = JetBrainsMonoFamily,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = CyanPrimary
+                                        color = CyanPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Слайд: ${dev.activeSlideTitle}",
@@ -258,15 +270,16 @@ fun MasterFleetTab(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
-                                        Text("Подключён", style = MaterialTheme.typography.labelMedium, color = EmeraldOk)
+                                        Text("В списке", style = MaterialTheme.typography.labelMedium, color = EmeraldOk, maxLines = 1)
                                     }
                                 } else {
                                     Button(
                                         onClick = { onConnectDiscoveredSlave(dev) },
                                         colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = ObsidianBg),
-                                        modifier = Modifier.height(42.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp),
+                                        modifier = Modifier.height(44.dp)
                                     ) {
-                                        Text("Подключить")
+                                        Text("Добавить", maxLines = 1)
                                     }
                                 }
                             }
@@ -347,29 +360,32 @@ fun MasterFleetTab(
                         OutlinedButton(
                             onClick = { onBroadcastCommand("prev", JSONObject()) },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 6.dp),
                             modifier = Modifier.weight(1f).height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.SkipPrevious, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Назад", maxLines = 1)
+                            Icon(Icons.Rounded.SkipPrevious, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("Назад", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = { onBroadcastCommand("reload", JSONObject()) },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 6.dp),
                             modifier = Modifier.weight(1f).height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Сброс", maxLines = 1)
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("Сброс", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = { onBroadcastCommand("next", JSONObject()) },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 6.dp),
                             modifier = Modifier.weight(1f).height(46.dp)
                         ) {
-                            Icon(Icons.Rounded.SkipNext, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Далее", maxLines = 1)
+                            Icon(Icons.Rounded.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("Далее", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -385,11 +401,12 @@ fun MasterFleetTab(
                                 containerColor = EmeraldOk,
                                 contentColor = ObsidianBg
                             ),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Icon(Icons.Rounded.Fullscreen, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Киоск-режим", maxLines = 1)
+                            Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("В киоск", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Button(
                             onClick = onSyncPlaylistToSelected,
@@ -397,14 +414,15 @@ fun MasterFleetTab(
                                 containerColor = CyanPrimary,
                                 contentColor = ObsidianBg
                             ),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
                                 .testTag("master_sync_playlist_button")
                         ) {
-                            Icon(Icons.Rounded.Sync, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Синхр. плейлист", maxLines = 1)
+                            Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Плейлист ⇄", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -414,14 +432,15 @@ fun MasterFleetTab(
                             onBroadcastCommand("startRemoteBenchmark", JSONObject().put("auto", true))
                         },
                         border = BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.6f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .height(48.dp)
                             .testTag("master_broadcast_benchmark_button")
                     ) {
-                        Icon(Icons.Rounded.AutoGraph, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.AutoGraph, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Запустить тест FPS на выбранных", color = CyanPrimary)
+                        Text("Тест FPS на выбранных", color = CyanPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -446,11 +465,12 @@ fun MasterFleetTab(
                             containerColor = CyanPrimary,
                             contentColor = ObsidianBg
                         ),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Открыть URL на выбранных")
+                        Text("Открыть URL на выбранных", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -461,18 +481,20 @@ fun MasterFleetTab(
                         OutlinedButton(
                             onClick = { onBroadcastCommand("toggleMute", JSONObject()) },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.weight(1f).height(46.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Mute / Звук")
+                            Icon(Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Звук / Mute", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = { onBroadcastCommand("clearAlert", JSONObject()) },
                             border = BorderStroke(1.dp, CrimsonAlert.copy(alpha = 0.6f)),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.weight(1f).height(46.dp)
                         ) {
-                            Text("Снять баннеры", color = CrimsonAlert)
+                            Text("Снять баннер", color = CrimsonAlert, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -664,7 +686,7 @@ private fun SlaveDeviceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     IconButton(onClick = onPrev) {
                         Icon(Icons.Rounded.SkipPrevious, contentDescription = "Предыдущий", tint = TextPrimary)
                     }
@@ -678,20 +700,23 @@ private fun SlaveDeviceCard(
                         Icon(Icons.Rounded.Fullscreen, contentDescription = "Киоск-режим", tint = EmeraldOk)
                     }
                 }
-                Row {
-                    OutlinedButton(
-                        onClick = onInspect,
-                        border = BorderStroke(1.dp, SlateBorder),
-                        modifier = Modifier.height(40.dp)
-                    ) {
-                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Детали")
-                    }
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = CrimsonAlert)
-                    }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = CrimsonAlert)
                 }
+            }
+
+            OutlinedButton(
+                onClick = onInspect,
+                border = BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.5f)),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .testTag("slave_inspect_button_${device.id}")
+            ) {
+                Icon(Icons.Rounded.Tune, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Настройка, плейлист и тест FPS", color = CyanPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

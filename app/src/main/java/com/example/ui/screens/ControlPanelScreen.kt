@@ -82,9 +82,9 @@ import com.example.viewmodel.KioskViewModel
 
 enum class ControlPanelTab(val titleRu: String, val icon: ImageVector) {
     CONTROL("Пульт", Icons.Rounded.SettingsRemote),
-    FLEET("Устройства", Icons.Rounded.Devices),
+    FLEET("Экраны", Icons.Rounded.Devices),
     PLAYLIST("Плейлист", Icons.AutoMirrored.Rounded.PlaylistPlay),
-    PAIRING("QR / Роль", Icons.Rounded.QrCode2),
+    PAIRING("Роль / QR", Icons.Rounded.QrCode2),
     ENGINE("Движок", Icons.Rounded.Tune),
     OFFLINE("Кэш", Icons.Rounded.CloudOff)
 }
@@ -181,7 +181,13 @@ fun ControlPanelScreen(
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
                                 icon = { Icon(tab.icon, contentDescription = tab.titleRu) },
-                                label = { Text(tab.titleRu, maxLines = 1) },
+                                label = {
+                                    Text(
+                                        text = tab.titleRu,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("tab_${tab.name.lowercase()}")
                             )
                         }
@@ -341,18 +347,25 @@ private fun ControlPanelHeader(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = SlateSurfaceHigh,
                     border = BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.6f)),
                     onClick = onToggleRoleQuick,
-                    modifier = Modifier.testTag("header_role_switch_badge")
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .height(42.dp)
+                        .testTag("header_role_switch_badge")
                 ) {
-                    Text(
-                        text = if (isMaster) "МАСТЕР ⇄" else "СЛЕЙВ ⇄",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = CyanPrimary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    ) {
+                        Text(
+                            text = if (isMaster) "МАСТЕР ⇄" else "СЛЕЙВ ⇄",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CyanPrimary
+                        )
+                    }
                 }
             }
 
@@ -370,10 +383,16 @@ private fun ControlPanelHeader(
                 )
                 if (isMaster) {
                     val onlineSlaves = state.pairedSlaves.count { state.slaveStatuses[it.id]?.online == true }
+                    val selectedSlaves = state.pairedSlaves.count { it.selectedForBroadcast }
                     StatusBadge(
                         label = "Слейвы: $onlineSlaves / ${state.pairedSlaves.size}",
                         accent = CyanPrimary,
                         icon = Icons.Rounded.Devices
+                    )
+                    StatusBadge(
+                        label = "Выбрано: $selectedSlaves",
+                        accent = TextPrimary,
+                        icon = Icons.Rounded.QrCode2
                     )
                 } else {
                     StatusBadge(
@@ -381,17 +400,17 @@ private fun ControlPanelHeader(
                         accent = CyanPrimary,
                         icon = Icons.Rounded.PlayArrow
                     )
+                    StatusBadge(
+                        label = "${state.currentFps} FPS",
+                        accent = if (state.currentFps >= 45) EmeraldOk else AmberWarn,
+                        icon = Icons.Rounded.Speed
+                    )
+                    StatusBadge(
+                        label = "Кэш: ${state.cacheItems.size}",
+                        accent = TextPrimary,
+                        icon = Icons.Rounded.CloudOff
+                    )
                 }
-                StatusBadge(
-                    label = "${state.currentFps} FPS",
-                    accent = if (state.currentFps >= 45) EmeraldOk else AmberWarn,
-                    icon = Icons.Rounded.Speed
-                )
-                StatusBadge(
-                    label = "Кэш: ${state.cacheItems.size}",
-                    accent = TextPrimary,
-                    icon = Icons.Rounded.CloudOff
-                )
             }
 
             // Action Buttons
@@ -403,26 +422,28 @@ private fun ControlPanelHeader(
                     OutlinedButton(
                         onClick = onOpenQrTab,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                     ) {
-                        Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Роль / QR", maxLines = 1)
+                        Text("Роль / QR", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
                     OutlinedButton(
                         onClick = onOpenQrTab,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("open_slave_qr_button")
                     ) {
-                        Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("QR для Мастера", maxLines = 1)
+                        Text("QR Слейва", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -430,14 +451,15 @@ private fun ControlPanelHeader(
                     OutlinedButton(
                         onClick = onCopyRemoteLink,
                         border = BorderStroke(1.dp, SlateBorder),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
                             .testTag("copy_remote_link_button")
                     ) {
-                        Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = CyanPrimary)
+                        Icon(Icons.Rounded.PhoneAndroid, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Веб-пульт", maxLines = 1)
+                        Text("Веб-пульт", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -447,14 +469,19 @@ private fun ControlPanelHeader(
                         containerColor = CyanPrimary,
                         contentColor = ObsidianBg
                     ),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
                         .testTag("launch_kiosk_button")
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("В киоск", maxLines = 1)
+                    Text(
+                        text = if (isMaster) "Превью экрана" else "В киоск",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -222,26 +223,28 @@ private fun InspectorControlSection(
         Button(
             onClick = { onSendCommand("enterKiosk", JSONObject()) },
             colors = ButtonDefaults.buttonColors(containerColor = EmeraldOk, contentColor = ObsidianBg),
+            contentPadding = PaddingValues(horizontal = 10.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
                 .testTag("inspector_enter_kiosk_button")
         ) {
-            Icon(Icons.Rounded.Fullscreen, contentDescription = null)
-            Spacer(Modifier.width(6.dp))
-            Text("В киоск", maxLines = 1)
+            Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("В киоск", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onSendCommand("showQrScreen", JSONObject()) },
             border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 10.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
                 .testTag("inspector_show_qr_button")
         ) {
-            Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary)
-            Spacer(Modifier.width(6.dp))
-            Text("Показать QR", maxLines = 1)
+            Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("QR-код", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -252,29 +255,32 @@ private fun InspectorControlSection(
         OutlinedButton(
             onClick = { onSendCommand("prev", JSONObject()) },
             border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 6.dp),
             modifier = Modifier.weight(1f).height(46.dp)
         ) {
-            Icon(Icons.Rounded.SkipPrevious, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text("Назад")
+            Icon(Icons.Rounded.SkipPrevious, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(3.dp))
+            Text("Назад", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onSendCommand("reload", JSONObject()) },
             border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 6.dp),
             modifier = Modifier.weight(1f).height(46.dp)
         ) {
-            Icon(Icons.Rounded.Refresh, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text("Сброс")
+            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(3.dp))
+            Text("Сброс", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onSendCommand("next", JSONObject()) },
             border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 6.dp),
             modifier = Modifier.weight(1f).height(46.dp)
         ) {
-            Icon(Icons.Rounded.SkipNext, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text("Далее")
+            Icon(Icons.Rounded.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(3.dp))
+            Text("Далее", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -292,31 +298,35 @@ private fun InspectorControlSection(
             }
         },
         colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = ObsidianBg),
-        modifier = Modifier.fillMaxWidth().height(46.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().height(48.dp)
     ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Открыть URL прямо сейчас")
+        Text("Открыть URL прямо сейчас", maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
     HorizontalDivider(color = SlateBorder)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "Громкость: ${(volumeDraft * 100).roundToInt()}%",
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
         )
         OutlinedButton(
             onClick = { onSendCommand("toggleMute", JSONObject()) },
-            border = BorderStroke(1.dp, SlateBorder)
+            border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            modifier = Modifier.height(44.dp)
         ) {
             Icon(Icons.AutoMirrored.Rounded.VolumeOff, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(if (status?.muted == true) "Вкл. звук" else "Без звука")
+            Text(if (status?.muted == true) "Вкл. звук" else "Без звука", maxLines = 1)
         }
     }
     Slider(
@@ -411,25 +421,27 @@ private fun InspectorPlaylistSection(
         Button(
             onClick = { showAddModal = true },
             colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = ObsidianBg),
+            contentPadding = PaddingValues(horizontal = 10.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
                 .testTag("inspector_add_slide_button")
         ) {
-            Icon(Icons.Rounded.Add, contentDescription = null)
-            Spacer(Modifier.width(6.dp))
-            Text("Добавить слайд", maxLines = 1)
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("Новый слайд", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onSendCommand("precacheAll", JSONObject()) },
             border = BorderStroke(1.dp, SlateBorder),
+            contentPadding = PaddingValues(horizontal = 10.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(48.dp)
         ) {
-            Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = EmeraldOk)
-            Spacer(Modifier.width(6.dp))
-            Text("Кэш (${status?.cacheCount ?: 0})", maxLines = 1)
+            Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("Кэш (${status?.cacheCount ?: 0})", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -453,43 +465,64 @@ private fun InspectorPlaylistSection(
                 border = BorderStroke(1.dp, if (idx == status.activeIndex) CyanPrimary else SlateBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${idx + 1}. ${s.title}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (s.enabled) TextPrimary else TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (s.url.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = s.url,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary,
+                                text = "${idx + 1}. ${s.title}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (s.enabled) TextPrimary else TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            if (s.url.isNotBlank()) {
+                                Text(
+                                    text = s.url,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
+                        Switch(
+                            checked = s.enabled,
+                            onCheckedChange = {
+                                onSendCommand("toggleSlideEnabled", JSONObject().put("id", s.id))
+                            }
+                        )
                     }
-                    Switch(
-                        checked = s.enabled,
-                        onCheckedChange = {
-                            onSendCommand("toggleSlideEnabled", JSONObject().put("id", s.id))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${s.type.labelRu} • ${s.durationSec} с • ${if (s.enabled) "Активен" else "Отключён"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (s.enabled) EmeraldOk else AmberWarn,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row {
+                            IconButton(onClick = { onSendCommand("playSlide", JSONObject().put("id", s.id)) }) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Включить", tint = CyanPrimary)
+                            }
+                            IconButton(onClick = { editingSlide = s }) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Изменить", tint = TextPrimary)
+                            }
+                            IconButton(onClick = { onSendCommand("deleteSlide", JSONObject().put("id", s.id)) }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = CrimsonAlert)
+                            }
                         }
-                    )
-                    IconButton(onClick = { onSendCommand("playSlide", JSONObject().put("id", s.id)) }) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Включить", tint = CyanPrimary)
-                    }
-                    IconButton(onClick = { editingSlide = s }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Изменить", tint = TextPrimary)
-                    }
-                    IconButton(onClick = { onSendCommand("deleteSlide", JSONObject().put("id", s.id)) }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = CrimsonAlert)
                     }
                 }
             }
@@ -499,9 +532,10 @@ private fun InspectorPlaylistSection(
     OutlinedButton(
         onClick = { onSendCommand("clearCache", JSONObject()) },
         border = BorderStroke(1.dp, CrimsonAlert.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().height(44.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().height(46.dp)
     ) {
-        Text("Очистить офлайн-кэш слейва", color = CrimsonAlert)
+        Text("Очистить офлайн-кэш слейва", color = CrimsonAlert, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
     if (showAddModal) {
@@ -578,7 +612,11 @@ private fun InspectorSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Автозапуск киоск-экрана", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Автозапуск киоск-экрана",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
         Switch(checked = autoStart, onCheckedChange = { autoStart = it })
     }
     if (autoStart) {
@@ -595,7 +633,11 @@ private fun InspectorSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Аппаратное ускорение GPU", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Аппаратное ускорение GPU",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
         Switch(checked = gpuAccel, onCheckedChange = { gpuAccel = it })
     }
 
@@ -653,7 +695,11 @@ private fun InspectorSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Защита выхода PIN-кодом", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Защита выхода PIN-кодом",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
         Switch(checked = pinEnabled, onCheckedChange = { pinEnabled = it })
     }
     if (pinEnabled) {
@@ -690,13 +736,14 @@ private fun InspectorSettingsSection(
             )
         },
         colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = ObsidianBg),
+        contentPadding = PaddingValues(horizontal = 12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
             .testTag("inspector_save_settings_button")
     ) {
-        Icon(Icons.Rounded.Save, contentDescription = null)
+        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Применить настройки на слейв")
+        Text("Применить настройки на слейв", maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

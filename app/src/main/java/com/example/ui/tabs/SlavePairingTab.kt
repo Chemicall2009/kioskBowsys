@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.DeviceRole
 import com.example.qr.QrUtils
@@ -178,9 +179,10 @@ fun SlavePairingTab(
                             containerColor = CyanPrimary,
                             contentColor = ObsidianBg
                         ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.height(52.dp)
                     ) {
-                        Text("Сохранить")
+                        Text("Сохранить", maxLines = 1)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -270,14 +272,15 @@ fun SlavePairingTab(
                                 onShowMessage("Адрес скопирован: ${state.baseUrl}")
                             },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
                                 .testTag("copy_slave_url_button")
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = CyanPrimary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Копировать IP")
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Копир. IP", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
 
                         OutlinedButton(
@@ -286,14 +289,15 @@ fun SlavePairingTab(
                                 onShowMessage("Код подключения скопирован")
                             },
                             border = BorderStroke(1.dp, SlateBorder),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
                                 .testTag("copy_slave_uri_button")
                         ) {
-                            Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Код пары")
+                            Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Код пары", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
