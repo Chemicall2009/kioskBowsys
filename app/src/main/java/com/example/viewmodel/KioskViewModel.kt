@@ -500,11 +500,20 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.saveActiveSlideId(activeId) }
     }
 
-    fun launchQuickUrl(rawUrl: String, useProxy: Boolean, addToPlaylist: Boolean) {
+    fun launchQuickUrl(rawUrl: String, useProxy: Boolean, addToPlaylist: Boolean, customTitle: String = "") {
         val trimmed = rawUrl.trim()
         if (trimmed.isBlank()) return
         val isInternalWeather = trimmed == "internal://weather_demo"
         val normalized = if (isInternalWeather) trimmed else OfflineCacheManager.normalizeUrl(trimmed)
+
+        val laneMatch = Regex("""/tv/(\d+)""").find(normalized)
+        val laneNum = laneMatch?.groupValues?.getOrNull(1)
+        val resolvedTitle = when {
+            customTitle.isNotBlank() -> customTitle.trim()
+            laneNum != null -> "Дорожка $laneNum"
+            else -> normalized.removePrefix("https://").removePrefix("http://").take(36)
+        }
+        val isLaneUrl = laneNum != null
 
         val slide = if (isInternalWeather) {
             KioskSlide(
@@ -518,13 +527,13 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             )
         } else {
             KioskSlide(
-                id = UUID.randomUUID().toString(),
-                title = normalized.removePrefix("https://").removePrefix("http://").take(36),
+                id = if (isLaneUrl) "bowsys-lane-$laneNum" else UUID.randomUUID().toString(),
+                title = resolvedTitle,
                 type = SlideType.URL,
                 url = normalized,
-                durationSec = 45,
-                useProxy = useProxy,
-                cacheOffline = true
+                durationSec = if (isLaneUrl) 86400 else 45,
+                useProxy = if (isLaneUrl) false else useProxy,
+                cacheOffline = !isLaneUrl
             )
         }
 
@@ -532,12 +541,11 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             addSlide(slide)
             showBanner("Слайд добавлен в плейлист")
         } else {
-            val isLaneUrl = normalized.contains("/tv/")
-            if (isLaneUrl) {
-                val laneSlide = slide.copy(durationSec = 86400)
+                        if (isLaneUrl) {
+                val cleanSlide = slide.copy(useProxy = false, cacheOffline = false, durationSec = 86400)
                 _uiState.update {
                     it.copy(
-                        slides = listOf(laneSlide),
+                        slides = listOf(cleanSlide),
                         activeIndex = 0,
                         transientSlide = null,
                         appMode = AppMode.KIOSK,
@@ -547,7 +555,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 viewModelScope.launch {
                     repo.saveSlides(_uiState.value.slides)
-                    repo.saveActiveSlideId(laneSlide.id)
+                    repo.saveActiveSlideId(cleanSlide.id)
                 }
             } else {
                 _uiState.update {
@@ -1355,8 +1363,9 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             }
             "launchUrl" -> launchQuickUrl(
                 rawUrl = cmd.optString("url"),
-                useProxy = cmd.optBoolean("useProxy", true),
-                addToPlaylist = false
+                useProxy = false,
+                addToPlaylist = false,
+                customTitle = cmd.optString("title", "")
             )
             "addUrlSlide" -> {
                 launchQuickUrl(

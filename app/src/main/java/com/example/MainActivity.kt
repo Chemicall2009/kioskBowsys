@@ -42,6 +42,7 @@ import com.example.viewmodel.MenuGateType
 
 class MainActivity : ComponentActivity() {
     private var pendingIncomingUrl by mutableStateOf<String?>(null)
+    private var pendingIncomingTitle by mutableStateOf("")
 
     private fun extractIncomingUrl(intent: android.content.Intent?): String? {
         val u = intent?.getStringExtra("url") ?: intent?.dataString
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractIncomingUrl(intent)?.let { pendingIncomingUrl = it }
+        extractIncomingUrl(intent)?.let { pendingIncomingUrl = it; pendingIncomingTitle = intent.getStringExtra("title") ?: "" }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,9 +62,11 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         pendingIncomingUrl = extractIncomingUrl(intent)
+        pendingIncomingTitle = intent?.getStringExtra("title") ?: ""
         setContent {
             KioskPlayerProTheme {
-                KioskAppRoot(incomingUrl = pendingIncomingUrl, onIncomingUrlConsumed = { pendingIncomingUrl = null })
+                KioskAppRoot(incomingUrl = pendingIncomingUrl,
+                    incomingTitle = pendingIncomingTitle, onIncomingUrlConsumed = { pendingIncomingUrl = null; pendingIncomingTitle = "" })
             }
         }
     }
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
 private fun KioskAppRoot(
     viewModel: KioskViewModel = viewModel(),
     incomingUrl: String? = null,
+    incomingTitle: String = "",
     onIncomingUrlConsumed: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,7 +108,7 @@ private fun KioskAppRoot(
     LaunchedEffect(state.initialized, incomingUrl) {
         val url = incomingUrl ?: return@LaunchedEffect
         if (state.initialized) {
-            viewModel.launchQuickUrl(rawUrl = url, useProxy = false, addToPlaylist = false)
+            viewModel.launchQuickUrl(rawUrl = url, useProxy = false, addToPlaylist = false, customTitle = incomingTitle)
             onIncomingUrlConsumed()
         }
     }
