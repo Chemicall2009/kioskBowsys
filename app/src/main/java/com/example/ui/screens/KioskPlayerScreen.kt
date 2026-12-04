@@ -378,10 +378,7 @@ private fun KioskWebView(
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 setBackgroundColor(AndroidColor.BLACK)
-                setLayerType(
-                    if (gpuAcceleration) View.LAYER_TYPE_NONE else View.LAYER_TYPE_SOFTWARE,
-                    null
-                )
+                setLayerType(View.LAYER_TYPE_NONE, null)
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
@@ -433,10 +430,7 @@ private fun KioskWebView(
         },
         update = { container ->
             val webView = container.getChildAt(0) as? WebView ?: return@AndroidView
-            webView.setLayerType(
-                if (gpuAcceleration) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_SOFTWARE,
-                null
-            )
+            webView.setLayerType(View.LAYER_TYPE_NONE, null)
             webView.settings.cacheMode =
                 if (isOnline) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ELSE_NETWORK
 
