@@ -515,7 +515,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         }
         for (h in badHosts) {
             if (u.contains("://$h:") || u.contains("://$h/")) {
-                u = u.replace(Regex("://$h(:\d+)?"), "://$lastKnownServerHost")
+                u = u.replace(Regex("://$h(:\\d+)?"), "://$lastKnownServerHost")
             }
         }
         return u
