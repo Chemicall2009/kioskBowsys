@@ -41,15 +41,29 @@ import com.example.viewmodel.KioskViewModel
 import com.example.viewmodel.MenuGateType
 
 class MainActivity : ComponentActivity() {
+    private var pendingIncomingUrl by mutableStateOf<String?>(null)
+
+    private fun extractIncomingUrl(intent: android.content.Intent?): String? {
+        val u = intent?.getStringExtra("url") ?: intent?.dataString
+        return u?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractIncomingUrl(intent)?.let { pendingIncomingUrl = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        pendingIncomingUrl = extractIncomingUrl(intent)
         setContent {
             KioskPlayerProTheme {
-                KioskAppRoot()
+                KioskAppRoot(incomingUrl = pendingIncomingUrl, onIncomingUrlConsumed = { pendingIncomingUrl = null })
             }
         }
     }
@@ -57,7 +71,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun KioskAppRoot(
-    viewModel: KioskViewModel = viewModel()
+    viewModel: KioskViewModel = viewModel(),
+    incomingUrl: String? = null,
+    onIncomingUrlConsumed: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -85,6 +101,13 @@ private fun KioskAppRoot(
         }
     }
 
+    LaunchedEffect(state.initialized, incomingUrl) {
+        val url = incomingUrl ?: return@LaunchedEffect
+        if (state.initialized) {
+            viewModel.launchQuickUrl(rawUrl = url, useProxy = false, addToPlaylist = false)
+            onIncomingUrlConsumed()
+        }
+    }
     if (!state.initialized) {
         Box(
             modifier = Modifier
