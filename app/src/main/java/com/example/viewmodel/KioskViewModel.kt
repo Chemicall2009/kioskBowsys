@@ -532,12 +532,31 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             addSlide(slide)
             showBanner("Слайд добавлен в плейлист")
         } else {
-            _uiState.update {
-                it.copy(
-                    transientSlide = slide,
-                    appMode = AppMode.KIOSK,
-                    menuGate = MenuGateType.NONE
-                )
+            val isLaneUrl = normalized.contains("/tv/")
+            if (isLaneUrl) {
+                val laneSlide = slide.copy(durationSec = 86400)
+                _uiState.update {
+                    it.copy(
+                        slides = listOf(laneSlide),
+                        activeIndex = 0,
+                        transientSlide = null,
+                        appMode = AppMode.KIOSK,
+                        menuGate = MenuGateType.NONE,
+                        reloadNonce = it.reloadNonce + 1
+                    )
+                }
+                viewModelScope.launch {
+                    repo.saveSlides(_uiState.value.slides)
+                    repo.saveActiveSlideId(laneSlide.id)
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        transientSlide = slide,
+                        appMode = AppMode.KIOSK,
+                        menuGate = MenuGateType.NONE
+                    )
+                }
             }
             syncAudio()
             enterKioskMode()
