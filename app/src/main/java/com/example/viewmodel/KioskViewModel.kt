@@ -500,14 +500,22 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.saveActiveSlideId(activeId) }
     }
 
+    private var lastKnownServerHost: String = "192.168.2.99:3000"
+
     private fun sanitizeKioskTargetUrl(rawUrl: String): String {
         var u = OfflineCacheManager.normalizeUrl(rawUrl.trim())
         val selfBase = localServer.getBaseUrl().removePrefix("http://").removePrefix("https://").substringBefore("/")
         val selfIp = selfBase.substringBefore(":")
         val badHosts = listOf("127.0.0.1", "localhost", "0.0.0.0", selfIp).filter { it.isNotBlank() }
+        val hostPart = u.removePrefix("http://").removePrefix("https://").substringBefore("/")
+        val hostIp = hostPart.substringBefore(":")
+        if (hostIp.isNotBlank() && hostIp !in badHosts) {
+            lastKnownServerHost = if (":" in hostPart) hostPart else "$hostPart:3000"
+            return u
+        }
         for (h in badHosts) {
             if (u.contains("://$h:") || u.contains("://$h/")) {
-                u = u.replace("://$h:", "://192.168.2.99:").replace("://$h/", "://192.168.2.99:3000/")
+                u = u.replace(Regex("://$h(:\d+)?"), "://$lastKnownServerHost")
             }
         }
         return u
@@ -1438,7 +1446,9 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                 if (arr != null && arr.length() > 0) {
                     val newSlides = buildList {
                         for (i in 0 until arr.length()) {
-                            add(KioskRepository.parseSlide(arr.getJSONObject(i)))
+                            val parsed = KioskRepository.parseSlide(arr.getJSONObject(i))
+                            val cleanUrl = if (parsed.type == SlideType.URL && parsed.url.isNotBlank()) sanitizeKioskTargetUrl(parsed.url) else parsed.url
+                            add(parsed.copy(url = cleanUrl, useProxy = false, cacheOffline = false))
                         }
                     }
                     val firstEnabled = newSlides.indexOfFirst { it.enabled }.takeIf { it >= 0 } ?: 0

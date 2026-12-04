@@ -379,7 +379,7 @@ private fun KioskWebView(
                 )
                 setBackgroundColor(AndroidColor.BLACK)
                 setLayerType(
-                    if (gpuAcceleration) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_SOFTWARE,
+                    if (gpuAcceleration) View.LAYER_TYPE_NONE else View.LAYER_TYPE_SOFTWARE,
                     null
                 )
                 settings.apply {
