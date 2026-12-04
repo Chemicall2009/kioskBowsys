@@ -931,7 +931,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     statusBannerMessage = "Авто-тест завершён: оптимальный профиль — Уровень $ceiling"
                 )
             }
-            updateSettings { it.copy(selectedBenchmarkLevel = ceiling) }
+            updateSettings { it.copy(selectedBenchmarkLevel = ceiling, fpsLimit = savedFpsLimit) }
         }
     }
 
@@ -951,11 +951,21 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
     fun runRemoteSlaveBenchmark(auto: Boolean, singleLevel: Int = 3) {
         autoBenchmarkJob?.cancel()
         val currentMode = _uiState.value.appMode
+        val savedFpsLimit = _uiState.value.settings.fpsLimit
         if (currentMode != AppMode.SLAVE_BENCHMARK) {
             preBenchmarkMode = when (currentMode) {
                 AppMode.KIOSK -> AppMode.KIOSK
                 else -> AppMode.SLAVE_QR
             }
+        }
+        // На время теста снимаем искусственный лимит 30 FPS и выводим экран теста поверх всего
+        _uiState.update {
+            it.copy(
+                appMode = AppMode.SLAVE_BENCHMARK,
+                menuGate = MenuGateType.NONE,
+                transientSlide = null,
+                settings = it.settings.copy(fpsLimit = FpsLimitMode.UNLIMITED, gpuAcceleration = true)
+            )
         }
         playlistTimerJob?.cancel()
         autoStartJob?.cancel()
