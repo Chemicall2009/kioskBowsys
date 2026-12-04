@@ -931,7 +931,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     statusBannerMessage = "Авто-тест завершён: оптимальный профиль — Уровень $ceiling"
                 )
             }
-            updateSettings { it.copy(selectedBenchmarkLevel = ceiling, fpsLimit = savedFpsLimit) }
+            updateSettings { it.copy(selectedBenchmarkLevel = ceiling) }
         }
     }
 
@@ -1050,7 +1050,7 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
                     statusBannerMessage = "Тест производительности завершён: оптимально Уровень $ceiling"
                 )
             }
-            updateSettings { it.copy(selectedBenchmarkLevel = ceiling) }
+            updateSettings { it.copy(selectedBenchmarkLevel = ceiling, fpsLimit = savedFpsLimit) }
             if (returnMode == AppMode.KIOSK) {
                 startPlaylistRotation()
             }
