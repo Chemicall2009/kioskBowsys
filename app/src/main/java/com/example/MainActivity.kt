@@ -108,8 +108,7 @@ private fun KioskAppRoot(
                 baseUrl = state.baseUrl,
                 secondsRemaining = state.autoStartRemainingSec,
                 onOpenSettings = {
-                    requestedPanelTab = null
-                    viewModel.openControlPanelDirectly()
+                    viewModel.openSlaveQrScreen()
                 },
                 onOpenQrPairing = {
                     viewModel.openSlaveQrScreen()
@@ -175,6 +174,10 @@ private fun KioskAppRoot(
         }
 
         AppMode.CONTROL_PANEL -> {
+            if (state.settings.deviceRole == DeviceRole.SLAVE) {
+                LaunchedEffect(Unit) { viewModel.openSlaveQrScreen() }
+                return
+            }
             BackHandler {
                 if (state.settings.deviceRole == DeviceRole.SLAVE) {
                     viewModel.openSlaveQrScreen()

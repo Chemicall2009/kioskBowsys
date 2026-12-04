@@ -234,17 +234,25 @@ fun SlaveQrScreen(
                     Text("Запустить экран")
                 }
 
-                OutlinedButton(
-                    onClick = onSwitchToMaster,
-                    border = BorderStroke(1.dp, SlateBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("slave_switch_to_master_button")
-                ) {
-                    Icon(Icons.Rounded.Devices, contentDescription = null, tint = CyanPrimary)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Переключить в режим Мастер")
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val isTv = remember(ctx) {
+                    val ui = ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK
+                    ui == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+                        ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+                }
+                if (!isTv) {
+                    OutlinedButton(
+                        onClick = onSwitchToMaster,
+                        border = BorderStroke(1.dp, SlateBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("slave_switch_to_master_button")
+                    ) {
+                        Icon(Icons.Rounded.Devices, contentDescription = null, tint = CyanPrimary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Переключить в режим Мастер")
+                    }
                 }
             }
         }

@@ -155,7 +155,12 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         localServer.start()
 
         viewModelScope.launch {
-            val settings = repo.loadSettings()
+            val loadedSettings = repo.loadSettings()
+            val settings = if (isTelevisionDevice() && loadedSettings.deviceRole != DeviceRole.SLAVE) {
+                loadedSettings.copy(deviceRole = DeviceRole.SLAVE).also { repo.saveSettings(it) }
+            } else {
+                loadedSettings
+            }
             val slides = repo.loadSlides()
             val cacheItems = repo.loadCacheIndex()
             val alert = repo.loadAlert()
@@ -199,6 +204,13 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
             }
             startMemoryResetWatcher()
         }
+    }
+
+    private fun isTelevisionDevice(): Boolean {
+        val app = getApplication<Application>()
+        val uiMode = app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK
+        val hasLeanback = app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        return uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || hasLeanback
     }
 
     private fun checkIsOnline(): Boolean {
@@ -285,6 +297,10 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openControlPanelDirectly() {
+        if (isTelevisionDevice() || _uiState.value.settings.deviceRole == DeviceRole.SLAVE) {
+            openSlaveQrScreen()
+            return
+        }
         autoStartJob?.cancel()
         gateTimeoutJob?.cancel()
         playlistTimerJob?.cancel()
@@ -1019,6 +1035,10 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
     // --- Master / Slave Fleet Actions ---
 
     fun setDeviceRole(role: DeviceRole) {
+        if (isTelevisionDevice() && role == DeviceRole.MASTER) {
+            showBanner("На ТВ-панели доступен только режим Слейв (настройки задаются с Мастера или из BoWSys)")
+            return
+        }
         updateSettings { it.copy(deviceRole = role) }
         if (role == DeviceRole.MASTER) {
             autoStartJob?.cancel()
