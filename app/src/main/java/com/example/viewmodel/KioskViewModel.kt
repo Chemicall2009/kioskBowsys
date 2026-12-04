@@ -500,11 +500,24 @@ class KioskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repo.saveActiveSlideId(activeId) }
     }
 
+    private fun sanitizeKioskTargetUrl(rawUrl: String): String {
+        var u = OfflineCacheManager.normalizeUrl(rawUrl.trim())
+        val selfBase = localServer.getBaseUrl().removePrefix("http://").removePrefix("https://").substringBefore("/")
+        val selfIp = selfBase.substringBefore(":")
+        val badHosts = listOf("127.0.0.1", "localhost", "0.0.0.0", selfIp).filter { it.isNotBlank() }
+        for (h in badHosts) {
+            if (u.contains("://$h:") || u.contains("://$h/")) {
+                u = u.replace("://$h:", "://192.168.2.99:").replace("://$h/", "://192.168.2.99:3000/")
+            }
+        }
+        return u
+    }
+
     fun launchQuickUrl(rawUrl: String, useProxy: Boolean, addToPlaylist: Boolean, customTitle: String = "") {
         val trimmed = rawUrl.trim()
         if (trimmed.isBlank()) return
         val isInternalWeather = trimmed == "internal://weather_demo"
-        val normalized = if (isInternalWeather) trimmed else OfflineCacheManager.normalizeUrl(trimmed)
+        val normalized = if (isInternalWeather) trimmed else sanitizeKioskTargetUrl(trimmed)
 
         val laneMatch = Regex("""/tv/(\d+)""").find(normalized)
         val laneNum = laneMatch?.groupValues?.getOrNull(1)
